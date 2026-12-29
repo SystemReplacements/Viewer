@@ -67,6 +67,7 @@ object Updates {
         "org.sysreplace.viewer" to "Viewer",
         "org.sysreplace.files" to "Files",
         "org.sysreplace.camera" to "Camera",
+        "org.sysreplace.keyboard" to "Keyboard",
         "org.sysreplace.manager" to "SystemReplacements",
     )
 

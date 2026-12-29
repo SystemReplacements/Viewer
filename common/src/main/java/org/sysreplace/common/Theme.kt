@@ -125,3 +125,6 @@ private fun schemeFrom(seed: Color, dark: Boolean): ColorScheme {
 
 /** For places that need the plain ARGB int (notifications). */
 fun appSeedArgb(ctx: Context): Int = appSeed(ctx).toArgb()
+
+/** The app's color scheme outside an activity (the keyboard draws itself in its own window). */
+fun appScheme(ctx: Context, dark: Boolean): ColorScheme = schemeFrom(appSeed(ctx), dark)
