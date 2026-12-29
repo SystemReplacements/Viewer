@@ -1,0 +1,21 @@
+name: CI
+
+# Runs the suite and the build on every pull request, so a change is judged BEFORE it reaches
+# main. Deploy and the APK build only fire on push, which meant a dependency bump was tested
+# for the first time on its way to the live site: a toml major that flagged valid files as
+# broken merged with a green tick and no checks reported at all.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per pull request; pushing again to a branch cancels the run still going for it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: ./.github/workflows/build.yml
