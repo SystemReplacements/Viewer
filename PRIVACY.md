@@ -7,8 +7,7 @@ any personal data. The developer receives no data from the app.
 
 ## What the app uses
 
-- Files you open stay on your phone.
-- Some optional Omnitext features use the internet only when you start them: collaboration and sending a file to a computer go through a public relay that connects the devices (the file itself travels between them, encrypted), and some downloads (instruments, recognition and translation models, map tiles) fetch extra data. They carry nothing of your files.
+- It opens only the files you choose or open with it, and saves only when you tap Save. Nothing is uploaded anywhere.
 - Your settings (theme, language and the app's own options) are stored only on your phone.
 
 ## Internet

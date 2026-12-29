@@ -9,6 +9,5 @@ Last updated: 29 December 2026
 3. System Replacements is an independent project. It is not affiliated with or endorsed by
    Xiaomi, Redmi, Google or any other company; their names are used only to say which apps these
    replace.
-4. Viewer is based on [Omnitext](https://github.com/hikashop-nicolas/omnitext) (MIT license); see NOTICE.md.
 
 Feedback and problems: https://github.com/systemreplacements/Viewer/issues

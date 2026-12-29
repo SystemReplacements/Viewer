@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The Viewer's color: the launcher icon background and the start screen theme are both made from it. -->
-    <color name="sr_seed">#D81B60</color>
-    <color name="sr_splash_bg">#FFFFFF</color>
-</resources>

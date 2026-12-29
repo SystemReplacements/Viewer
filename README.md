@@ -1,20 +1,19 @@
 # Viewer
 
-Opens photos, videos, music and documents, with a two-button start screen (Create new, Open file)
-and no list of recent files. Part of [System Replacements](https://github.com/SystemReplacements/SystemReplacements).
-
-Based on [Omnitext](https://github.com/hikashop-nicolas/omnitext) (MIT; its README is in
-OMNITEXT_README.md, changes in NOTICE.md). Added here: the native start screen
-(`android/app/src/main/java/org/sysreplace/viewer`), the shared settings and updater (`common/`)
-and its own icon.
+Opens photos, videos, music, PDFs and text. Part of [System Replacements](https://github.com/SystemReplacements/SystemReplacements).
 
 ## Build
 
-`npm ci && npm run build && npx cap sync android`, then
-`cd android && OMNITEXT_NO_PDF_ENGINE=1 ./gradlew assembleGithubRelease` (JDK 21;
-`assembleFdroidRelease` for the F-Droid build, without the self-updater).
+```bash
+./gradlew assembleGithubRelease    # JDK 17, Android SDK 35 (self-updating build)
+./gradlew assembleFdroidRelease    # F-Droid build: no updater, unsigned
+```
+
+The APK is in `app/build/outputs/apk/`. `common/` is the settings screen, theme and
+updater shared by all System Replacements apps.
+
+Updates are published on the `updates` branch; the app checks it and updates itself.
 
 ## License
 
-Omnitext's code: MIT (LICENSE). `common/`: GPL-3.0, like the other System Replacements apps.
-Privacy: PRIVACY.md. Terms: TERMS.md.
+GPL-3.0, see LICENSE. Privacy policy: [PRIVACY.md](PRIVACY.md). Terms of use: [TERMS.md](TERMS.md).

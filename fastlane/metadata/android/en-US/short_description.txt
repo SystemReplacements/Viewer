@@ -1,1 +1,1 @@
-Opens photos, videos, music and documents; keeps no list of recent files
+Opens photos, videos, music, PDFs and text files
