@@ -62,9 +62,11 @@ object Updates {
         "org.sysreplace.compass" to "Compass",
         "org.sysreplace.notes" to "Notes",
         "org.sysreplace.recorder" to "Recorder",
-        "org.sysreplace.security" to "Security",
+        "org.sysreplace.appmanager" to "AppManager",
         "org.sysreplace.cleaner" to "Cleaner",
         "org.sysreplace.viewer" to "Viewer",
+        "org.sysreplace.files" to "Files",
+        "org.sysreplace.camera" to "Camera",
         "org.sysreplace.manager" to "SystemReplacements",
     )
 

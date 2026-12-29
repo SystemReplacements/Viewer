@@ -192,6 +192,8 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
         title = { Text(tr("Changelog", "Lista zmian")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (changelog.isEmpty()) Text(tr("Nothing yet: the changelog starts with the first release.",
+                    "Na razie pusto: lista zmian zacznie się od pierwszego wydania."))
                 changelog.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text("${r.version} · ${r.date}", fontWeight = FontWeight.Bold)

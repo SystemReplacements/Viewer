@@ -58,10 +58,8 @@ class StartActivity : SRActivity() {
     }
 }
 
-private val CHANGELOG = listOf(
-    Release("1.1", "Dec 2026", listOf("Start screen title is \"Viewer\"")),
-    Release("1.0", "Dec 2026", listOf("First version: Omnitext 3.1 with a two-button start screen and no recent files")),
-)
+/** Empty until the first public release; entries start from then on. */
+private val CHANGELOG = emptyList<Release>()
 
 private val TYPES = mapOf(
     "all" to arrayOf("*/*"),
