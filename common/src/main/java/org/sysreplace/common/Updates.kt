@@ -68,6 +68,16 @@ object Updates {
         "org.sysreplace.manager" to "SystemReplacements",
     )
 
+    /**
+     * False in builds that must not update themselves (the F-Droid builds: F-Droid delivers their updates).
+     * Each app's build sets the `sr_updater` bool resource; without one the updater is on.
+     */
+    @android.annotation.SuppressLint("DiscouragedApi")
+    fun enabled(ctx: Context): Boolean {
+        val id = ctx.resources.getIdentifier("sr_updater", "bool", ctx.packageName)
+        return id == 0 || ctx.resources.getBoolean(id)
+    }
+
     fun repoUrl(pkg: String) = "https://github.com/$OWNER/${REPOS[pkg] ?: "SystemReplacements"}"
     private fun base(repo: String) = "https://raw.githubusercontent.com/$OWNER/$repo/updates/"
 
@@ -126,6 +136,7 @@ object Updates {
      * [manual] ones always run and report the result in a toast.
      */
     suspend fun checkSelf(ctx: Context, manual: Boolean = false) {
+        if (!enabled(ctx)) return
         val now = System.currentTimeMillis()
         if (!manual && now - lastCheck < 10 * 60_000) return
         lastCheck = now
@@ -142,6 +153,7 @@ object Updates {
 
     /** Downloads, verifies and installs [app] (Android shows its own confirmation). Returns an error message or null. */
     suspend fun install(ctx: Context, app: RemoteApp, progress: (String) -> Unit = {}): String? {
+        if (!enabled(ctx)) return "This build gets its updates from F-Droid."
         if (!ctx.packageManager.canRequestPackageInstalls()) {
             ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -190,7 +202,7 @@ object Updates {
     fun schedule(ctx: Context) {
         SRSettings.init(ctx)
         val wm = runCatching { WorkManager.getInstance(ctx) }.getOrNull() ?: return
-        if (!SRSettings.bool("auto_updates", true)) { wm.cancelUniqueWork("sr_update_check"); return }
+        if (!enabled(ctx) || !SRSettings.bool("auto_updates", true)) { wm.cancelUniqueWork("sr_update_check"); return }
         val req = PeriodicWorkRequestBuilder<UpdateWorker>(6, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         wm.enqueueUniquePeriodicWork("sr_update_check", ExistingPeriodicWorkPolicy.KEEP, req)
@@ -226,6 +238,7 @@ class InstallReceiver : BroadcastReceiver() {
 class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        if (!Updates.enabled(ctx)) return Result.success()
         val me = runCatching { Updates.fetchApp(ctx.packageName) }.getOrElse { return Result.retry() }
             ?: return Result.success()
         if (Updates.status(ctx, me) != Updates.Status.Update) return Result.success()

@@ -44,7 +44,24 @@ android {
             }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
+    // github: what release.sh publishes, updates itself from GitHub, signed with this PC's key.
+    // fdroid: for F-Droid, which builds, signs and updates it; no self-updater.
+    flavorDimensions = ["store"]
+    productFlavors {
+        github {
+            dimension "store"
+            resValue "bool", "sr_updater", "true"
+            signingConfig System.getenv("ANDROID_KEYSTORE_FILE") ? signingConfigs.release : signingConfigs.debug
+        }
+        fdroid {
+            dimension "store"
+            resValue "bool", "sr_updater", "false"
+        }
+    }
     // The SR start screen shares its theme, settings, permissions page and updater with the other
     // System Replacements apps: compiled straight from replacements/common (this build is separate).
     sourceSets {
@@ -62,8 +79,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Signed like the other System Replacements apps when no release key is given.
-            signingConfig System.getenv("ANDROID_KEYSTORE_FILE") ? signingConfigs.release : signingConfigs.debug
+            // Signing is per flavor (see productFlavors): the fdroid build is left unsigned for F-Droid.
         }
     }
 }

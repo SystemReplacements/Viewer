@@ -1,0 +1,31 @@
+# Draft build recipe for F-Droid (copy to fdroiddata as metadata/org.sysreplace.viewer.yml when submitting).
+# The Viewer's web app has to be built from source the way Omnitext's own F-Droid recipe does it
+# (WebAssembly libraries compiled with emsdk, npm ci, npm run build, npx cap sync android); start
+# from fdroiddata's metadata/app.omnitext.yml and change the repo, ids and gradle flavor below.
+Categories:
+  - Reading
+License: MIT AND GPL-3.0-only
+AuthorName: systemreplacements
+WebSite: https://github.com/systemreplacements/Viewer
+SourceCode: https://github.com/systemreplacements/Viewer
+IssueTracker: https://github.com/systemreplacements/Viewer/issues
+Changelog: https://github.com/systemreplacements/Viewer/tree/main/fastlane/metadata/android/en-US/changelogs
+
+AutoName: Viewer
+
+RepoType: git
+Repo: https://github.com/systemreplacements/Viewer.git
+
+Builds:
+  - versionName: '1.1 (Omnitext 3.1)'
+    versionCode: 2
+    commit: v1.1
+    subdir: android/app
+    gradle:
+      - fdroid
+    # prebuild / build / scandelete: take them from app.omnitext.yml
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '1.1 (Omnitext 3.1)'
+CurrentVersionCode: 2

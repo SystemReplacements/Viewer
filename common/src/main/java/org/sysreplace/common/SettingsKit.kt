@@ -47,6 +47,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 
+/**
+ * Donation page, shown in every app's Settings. Placeholder: set it (e.g. a Liberapay page) once you
+ * have one, and add the same link to each repo's FUNDING.yml, which F-Droid uses to verify it.
+ */
+val DONATE_URL: String? = null
+
 /** One version in an app's changelog, newest first. */
 data class Release(val version: String, val date: String, val changes: List<String>)
 
@@ -151,18 +157,35 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
     SettingsSection(tr("About", "O aplikacji")) {
         ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
-        ActionSetting(tr("Check for updates", "Sprawdź aktualizacje"),
-            if (checking) tr("Checking…", "Sprawdzanie…") else tr("Compares this app with the newest one on GitHub", "Porównuje aplikację z najnowszą na GitHubie"),
-            enabled = !checking) {
-            checking = true
-            scope.launch { Updates.checkSelf(ctx, manual = true); checking = false }
+        if (Updates.enabled(ctx)) {
+            ActionSetting(tr("Check for updates", "Sprawdź aktualizacje"),
+                if (checking) tr("Checking…", "Sprawdzanie…") else tr("Compares this app with the newest one on GitHub", "Porównuje aplikację z najnowszą na GitHubie"),
+                enabled = !checking) {
+                checking = true
+                scope.launch { Updates.checkSelf(ctx, manual = true); checking = false }
+            }
+            SwitchSetting(tr("Check automatically", "Sprawdzaj automatycznie"),
+                tr("Every 6 hours and when you open the app", "Co 6 godzin i przy otwarciu aplikacji"),
+                SRSettings.bool("auto_updates", true)) { SRSettings.set("auto_updates", it); Updates.schedule(ctx) }
+        } else {
+            ActionSetting(tr("Updates", "Aktualizacje"), tr("This version gets its updates from F-Droid", "Ta wersja dostaje aktualizacje z F-Droid"), enabled = false) {}
         }
-        SwitchSetting(tr("Check automatically", "Sprawdzaj automatycznie"),
-            tr("Every 6 hours and when you open the app", "Co 6 godzin i przy otwarciu aplikacji"),
-            SRSettings.bool("auto_updates", true)) { SRSettings.set("auto_updates", it); Updates.schedule(ctx) }
         ActionSetting(tr("Changelog", "Lista zmian"), tr("What's new in each version", "Co nowego w każdej wersji")) { showLog = true }
-        val repo = Updates.repoUrl(ctx.packageName)
-        ActionSetting("GitHub", repo.removePrefix("https://")) { openUrl(ctx, repo) }
+    }
+    val repo = Updates.repoUrl(ctx.packageName)
+    SettingsSection(tr("Help & info", "Pomoc i informacje")) {
+        ActionSetting(tr("Send feedback", "Wyślij opinię"), tr("Report a problem or suggest something on GitHub", "Zgłoś problem lub pomysł na GitHubie")) {
+            openUrl(ctx, "$repo/issues/new")
+        }
+        ActionSetting(tr("Privacy policy", "Polityka prywatności"), tr("This app collects no personal data", "Aplikacja nie zbiera danych osobowych")) {
+            openUrl(ctx, "$repo/blob/main/PRIVACY.md")
+        }
+        ActionSetting(tr("Terms of use", "Warunki użytkowania"), "GPL-3.0") { openUrl(ctx, "$repo/blob/main/TERMS.md") }
+        val donate = DONATE_URL
+        ActionSetting(tr("Donate", "Wesprzyj"), donate ?: tr("Not set up yet", "Jeszcze nie skonfigurowane"), enabled = donate != null) {
+            if (donate != null) openUrl(ctx, donate)
+        }
+        ActionSetting(tr("Source code", "Kod źródłowy"), repo.removePrefix("https://")) { openUrl(ctx, repo) }
     }
     if (showLog) AlertDialog(
         onDismissRequest = { showLog = false },

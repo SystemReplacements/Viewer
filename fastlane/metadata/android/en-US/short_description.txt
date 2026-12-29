@@ -1,1 +1,1 @@
-Private, offline editor for text, code, PDF, Word, spreadsheets and more.
+Opens photos, videos, music and documents; keeps no list of recent files
