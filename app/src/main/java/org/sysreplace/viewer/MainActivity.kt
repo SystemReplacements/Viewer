@@ -67,8 +67,6 @@ import org.sysreplace.common.SettingsScreen
 import org.sysreplace.common.SettingsSection
 
 class MainActivity : SRActivity() {
-    // The "update available" dialog only on the start screen, not over a file opened from another app.
-    override val selfUpdatePrompt get() = intent?.action == null || intent?.action == Intent.ACTION_MAIN
     private var opened by mutableStateOf<Uri?>(null)
     private var openedType by mutableStateOf<String?>(null)
     private var editable by mutableStateOf(false)

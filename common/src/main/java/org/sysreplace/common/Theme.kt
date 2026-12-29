@@ -55,7 +55,6 @@ fun SRAppTheme(content: @Composable () -> Unit) {
     }
     MaterialTheme(colorScheme = scheme) {
         content()
-        UpdatePrompt()
     }
 }
 

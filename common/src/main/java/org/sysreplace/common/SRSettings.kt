@@ -62,9 +62,6 @@ object SRSettings {
 
 /** Base activity for the apps: applies the chosen language and draws behind the system bars. */
 open class SRActivity : ComponentActivity() {
-    /** Whether this app pops up the "Update available" dialog by itself. The installer app shows updates in its list instead. */
-    protected open val selfUpdatePrompt = true
-
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(SRSettings.localized(newBase))
     }
@@ -72,8 +69,6 @@ open class SRActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Updates.schedule(this)
-        if (selfUpdatePrompt && SRSettings.bool("auto_updates", true)) lifecycleScope.launch { Updates.checkSelf(applicationContext) }
     }
 }
 

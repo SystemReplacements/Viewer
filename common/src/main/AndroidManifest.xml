@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Updates from GitHub (see Updates.kt) -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <application>
-        <receiver android:name="org.sysreplace.common.InstallReceiver" android:exported="false" />
-    </application>
+    <!-- No permissions: only System Replacements (app/) installs and updates, see Updates.kt. -->
 </manifest>

@@ -147,28 +147,21 @@ fun LanguageSettings() {
     }
 }
 
-/** Version, update check, changelog and the GitHub page. */
+private const val MANAGER = "org.sysreplace.manager"
+
+/** Version, changelog and the GitHub page. */
 @Composable
 fun AboutSettings(appName: String, changelog: List<Release>) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var checking by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
     SettingsSection(tr("About", "O aplikacji")) {
         ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
-        if (Updates.enabled(ctx)) {
-            ActionSetting(tr("Check for updates", "Sprawdź aktualizacje"),
-                if (checking) tr("Checking…", "Sprawdzanie…") else tr("Compares this app with the newest one on GitHub", "Porównuje aplikację z najnowszą na GitHubie"),
-                enabled = !checking) {
-                checking = true
-                scope.launch { Updates.checkSelf(ctx, manual = true); checking = false }
-            }
-            SwitchSetting(tr("Check automatically", "Sprawdzaj automatycznie"),
-                tr("Every 6 hours and when you open the app", "Co 6 godzin i przy otwarciu aplikacji"),
-                SRSettings.bool("auto_updates", true)) { SRSettings.set("auto_updates", it); Updates.schedule(ctx) }
-        } else {
-            ActionSetting(tr("Updates", "Aktualizacje"), tr("This version gets its updates from F-Droid", "Ta wersja dostaje aktualizacje z F-Droid"), enabled = false) {}
+        // Only System Replacements installs and updates apps; the others have no internet access.
+        if (ctx.packageName != MANAGER) ActionSetting(tr("Updates", "Aktualizacje"),
+            tr("Installed and updated by System Replacements", "Instaluje i aktualizuje System Replacements")) {
+            val open = ctx.packageManager.getLaunchIntentForPackage(MANAGER)
+            if (open != null) ctx.startActivity(open) else openUrl(ctx, Updates.repoUrl(MANAGER))
         }
         ActionSetting(tr("Changelog", "Lista zmian"), tr("What's new in each version", "Co nowego w każdej wersji")) { showLog = true }
     }

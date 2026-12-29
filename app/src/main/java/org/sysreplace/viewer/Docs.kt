@@ -107,7 +107,8 @@ fun PdfView(uri: Uri) {
             }
         }
     }
-    DisposableEffect(pdf) { onDispose { pdf?.getOrNull()?.close() } }
+    // Close the document this effect was started with (reading `pdf` inside onDispose would get the new one).
+    DisposableEffect(pdf) { val opened = pdf?.getOrNull(); onDispose { opened?.close() } }
     val doc = pdf?.getOrNull()
     when {
         pdf == null -> return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
