@@ -1,7 +1,7 @@
 # Viewer
 
 Opens photos, videos, music and documents, with a two-button start screen (Create new, Open file)
-and no list of recent files. Part of [System Replacements](https://github.com/systemreplacements/SystemReplacements).
+and no list of recent files. Part of [System Replacements](https://github.com/SystemReplacements/SystemReplacements).
 
 Based on [Omnitext](https://github.com/hikashop-nicolas/omnitext) (MIT; its README is in
 OMNITEXT_README.md, changes in NOTICE.md). Added here: the native start screen

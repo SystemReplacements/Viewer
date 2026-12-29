@@ -22,6 +22,24 @@ public class MainActivity extends BridgeActivity {
         "(function f(n){var b=document.querySelector('.sr-welcome .ot-welcome-btn.primary');"
         + "if(b){b.click();}else if(n>0){setTimeout(function(){f(n-1);},100);}})(100)";
     private boolean pendingNew;
+    /**
+     * Omnitext's own start screen is replaced by the SR one (StartActivity): once a dialog or a
+     * document has been shown and the user is back on Omnitext's start screen with nothing open,
+     * close this screen so the SR start screen shows instead.
+     */
+    private static final String WATCH_HOME =
+        "(function(){if(window.__srHome)return;window.__srHome=1;var t0=Date.now(),seen=false,armed=false;"
+        + "setInterval(function(){var w=document.querySelector('.sr-welcome');var welcome=!!(w&&w.offsetParent!==null);"
+        + "var modal=!!document.querySelector('.modal:not([hidden])');"
+        + "if(modal){armed=true;return;}"
+        + "if(!welcome){if(seen||Date.now()-t0>3000)armed=true;return;}"
+        + "seen=true;if(armed&&window.SrViewer){armed=false;SrViewer.home();}},400);})()";
+
+    /** Called from WATCH_HOME. */
+    public class SrBridge {
+        @android.webkit.JavascriptInterface
+        public void home() { runOnUiThread(MainActivity.this::finish); }
+    }
 
     // Survives recreate(), so a renderer that dies again at once does not loop.
     private static long lastRendererLoss;
@@ -49,12 +67,16 @@ public class MainActivity extends BridgeActivity {
         });
         FileOpenerPlugin.handleIntent(this, getIntent());
         pendingNew = getIntent() != null && getIntent().getBooleanExtra(EXTRA_NEW, false);
-        if (getBridge() != null) getBridge().addWebViewListener(new WebViewListener() {
-            @Override
-            public void onPageLoaded(WebView view) {
-                if (pendingNew) { pendingNew = false; view.evaluateJavascript(CLICK_NEW, null); }
-            }
-        });
+        if (getBridge() != null) {
+            getBridge().getWebView().addJavascriptInterface(new SrBridge(), "SrViewer");
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageLoaded(WebView view) {
+                    view.evaluateJavascript(WATCH_HOME, null);
+                    if (pendingNew) { pendingNew = false; view.evaluateJavascript(CLICK_NEW, null); }
+                }
+            });
+        }
         // Back steps out inside the app first (fullscreen, a popup, the document); only the start screen exits.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

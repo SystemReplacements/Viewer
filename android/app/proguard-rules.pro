@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# SR updater: WorkManager's Room database is created by reflection; R8 full mode (AGP 9) would
+# otherwise drop its no-argument constructor and the app crashes at startup.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keepclassmembers class app.omnitext.MainActivity$SrBridge { @android.webkit.JavascriptInterface <methods>; }
