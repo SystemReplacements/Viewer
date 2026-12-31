@@ -63,6 +63,7 @@ object Updates {
         "org.sysreplace.camera" to "Camera",
         "org.sysreplace.keyboard" to "Keyboard",
         "org.sysreplace.phone" to "Phone",
+        "org.sysreplace.launcher" to "Launcher",
         "org.sysreplace.manager" to "SystemReplacements",
     )
 
