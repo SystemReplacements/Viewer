@@ -21,6 +21,7 @@ object Updates {
         "org.sysreplace.keyboard" to "Keyboard",
         "org.sysreplace.phone" to "Phone",
         "org.sysreplace.launcher" to "Launcher",
+        "org.sysreplace.store" to "Store",
     )
 
     fun repoUrl(pkg: String) = "https://github.com/$OWNER/${REPOS[pkg] ?: "SystemReplacements"}"

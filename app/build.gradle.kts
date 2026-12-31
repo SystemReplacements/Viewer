@@ -11,8 +11,8 @@ android {
         applicationId = "org.sysreplace.viewer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 4
+        versionName = "1.0.1"
         // Only our languages: drops the 80+ translations that the libraries bring along.
         resourceConfigurations += listOf("en", "pl")
     }
@@ -36,6 +36,11 @@ android {
             dimension = "store"
         }
     }
+    // The changelog for Settings > About: store/Viewer/… here, fastlane/… in the app's own repository.
+    sourceSets["main"].assets.srcDirs(
+        rootProject.file("store/Viewer/fastlane/metadata/android/en-US/changelogs"),
+        rootProject.file("fastlane/metadata/android/en-US/changelogs"),
+    )
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

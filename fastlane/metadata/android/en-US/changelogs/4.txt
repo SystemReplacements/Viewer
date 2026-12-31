@@ -1,0 +1,2 @@
+1.0.1 · 31 Dec 2026
+• Changelog: see what's new in each version in Settings › About › Changelog

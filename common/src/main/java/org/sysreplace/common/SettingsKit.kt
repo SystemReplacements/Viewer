@@ -182,6 +182,7 @@ fun LanguageSettings() {
 fun AboutSettings(appName: String, changelog: List<Release>) {
     val ctx = LocalContext.current
     var showLog by remember { mutableStateOf(false) }
+    val releases = remember(changelog) { changelog.ifEmpty { releasesFromAssets(ctx) } }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
     SettingsSection(tr("About", "O aplikacji"), tr("Version and changelog", "Wersja i lista zmian")) {
         ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
@@ -207,9 +208,9 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
         title = { Text(tr("Changelog", "Lista zmian")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (changelog.isEmpty()) Text(tr("Nothing yet: the changelog starts with the first release.",
+                if (releases.isEmpty()) Text(tr("Nothing yet: the changelog starts with the first release.",
                     "Na razie pusto: lista zmian zacznie się od pierwszego wydania."))
-                changelog.forEachIndexed { i, r ->
+                releases.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text("${r.version} · ${r.date}", fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -220,6 +221,20 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
         confirmButton = { TextButton(onClick = { showLog = false }) { Text(tr("Close", "Zamknij")) } },
     )
 }
+
+/**
+ * The changelog that release.sh writes (store/<Repo>/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt),
+ * packed into the app's assets by its build file. First line "1.0.1 · 31 Dec 2026", then one line per change.
+ */
+fun releasesFromAssets(ctx: Context): List<Release> = runCatching {
+    val names = ctx.assets.list("")?.filter { it.matches(Regex("\\d+\\.txt")) } ?: emptyList()
+    names.sortedByDescending { it.substringBefore('.').toInt() }.mapNotNull { name ->
+        val lines = ctx.assets.open(name).bufferedReader().use { it.readLines() }.map { it.trim() }.filter { it.isNotEmpty() }
+        val head = lines.firstOrNull() ?: return@mapNotNull null
+        Release(head.substringBefore(" · ").trim(), head.substringAfter(" · ", "").trim(),
+            lines.drop(1).map { it.removePrefix("•").removePrefix("-").removePrefix("*").trim() })
+    }
+}.getOrDefault(emptyList())
 
 fun openUrl(ctx: Context, url: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
