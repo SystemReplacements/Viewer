@@ -5,14 +5,14 @@ Opens photos, videos, music, PDFs and text. Part of [System Replacements](https:
 ## Build
 
 ```bash
-./gradlew assembleGithubRelease    # JDK 17, Android SDK 35 (the build System Replacements installs)
+./gradlew assembleGithubRelease    # JDK 17, Android SDK 35 (the build in the System Replacements F-Droid repository)
 ./gradlew assembleFdroidRelease    # F-Droid build, unsigned
 ```
 
 The APK is in `app/build/outputs/apk/`. `common/` is the settings screen, theme and
 texts shared by all System Replacements apps.
 
-Builds are published on the `updates` branch; the [System Replacements](https://github.com/SystemReplacements/SystemReplacements) app installs and updates them.
+Install and update it from the [System Replacements F-Droid repository](https://github.com/SystemReplacements/SystemReplacements#install).
 
 ## License
 

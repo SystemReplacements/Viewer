@@ -48,12 +48,10 @@ data class PermRow(
 private val KNOWN = mapOf(
     "android.permission.MANAGE_EXTERNAL_STORAGE" to ("All files access" to "Read and delete files in shared storage"),
     "android.permission.PACKAGE_USAGE_STATS" to ("Usage access" to "See which apps you use and how much"),
-    "android.permission.REQUEST_INSTALL_PACKAGES" to ("Install apps" to "Install updates downloaded from GitHub"),
     "android.permission.SYSTEM_ALERT_WINDOW" to ("Display over other apps" to null),
-    "android.permission.POST_NOTIFICATIONS" to ("Notifications" to "Tell you about updates and running tasks"),
+    "android.permission.POST_NOTIFICATIONS" to ("Notifications" to "Show calls, messages and running tasks"),
     "android.permission.RECORD_AUDIO" to ("Microphone" to "Record audio"),
     "android.permission.ACCESS_FINE_LOCATION" to ("Precise location" to null),
-    "android.permission.INTERNET" to ("Internet" to "Check GitHub for updates"),
     "android.permission.QUERY_ALL_PACKAGES" to ("See all apps" to "List the apps on this phone"),
     "android.permission.REQUEST_DELETE_PACKAGES" to ("Ask to uninstall apps" to null),
     "android.permission.FOREGROUND_SERVICE" to ("Run in the foreground" to null),
@@ -62,7 +60,7 @@ private val KNOWN = mapOf(
     "android.permission.WAKE_LOCK" to ("Keep the phone awake" to null),
     "android.permission.VIBRATE" to ("Vibrate" to null),
     "android.permission.ACCESS_NETWORK_STATE" to ("See network status" to null),
-    "android.permission.RECEIVE_BOOT_COMPLETED" to ("Run at startup" to "Keep update checks scheduled after a restart"),
+    "android.permission.RECEIVE_BOOT_COMPLETED" to ("Run at startup" to null),
     "moe.shizuku.manager.permission.API_V23" to ("Shizuku" to "Run commands with adb rights, without root"),
 )
 
@@ -82,8 +80,6 @@ fun permissionRows(ctx: Context): List<PermRow> {
                 Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, appInfo), false)
             "android.permission.PACKAGE_USAGE_STATS" -> PermRow(name, label, known?.second, usageAllowed(ctx),
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), false)
-            "android.permission.REQUEST_INSTALL_PACKAGES" -> PermRow(name, label, known?.second, pm.canRequestPackageInstalls(),
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, appInfo), false)
             "android.permission.SYSTEM_ALERT_WINDOW" -> PermRow(name, label, known?.second, Settings.canDrawOverlays(ctx),
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, appInfo), false)
             "moe.shizuku.manager.permission.API_V23" -> PermRow(name, label, known?.second,

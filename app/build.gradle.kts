@@ -11,17 +11,20 @@ android {
         applicationId = "org.sysreplace.viewer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0.0"
+        // Only our languages: drops the 80+ translations that the libraries bring along.
+        resourceConfigurations += listOf("en", "pl")
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            vcsInfo.include = false
         }
     }
-    // github: what release.sh publishes (installed and updated by System Replacements), signed with this PC's key.
+    // github: what release.sh publishes in the System Replacements F-Droid repository, signed with this PC's key.
     // fdroid: for F-Droid, which builds, signs and updates it.
     flavorDimensions += "store"
     productFlavors {
@@ -38,6 +41,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // No Google-encrypted dependency list in the APK (F-Droid and IzzyOnDroid ask for that).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    // Files only Kotlin reflection and library version checks read.
+    packaging { resources.excludes += listOf("kotlin/**", "META-INF/*.version", "META-INF/*.kotlin_module", "DebugProbesKt.bin") }
     buildFeatures {
         compose = true
         resValues = true

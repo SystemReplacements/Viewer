@@ -78,7 +78,10 @@ private class Pdf(val fd: ParcelFileDescriptor) {
     val renderer = PdfRenderer(fd)
     val lock = Mutex()
     val pages get() = renderer.pageCount
-    fun ratio(i: Int) = renderer.openPage(i).use { it.width.toFloat() / it.height }
+    /** Width / height of every page, read in the background and one page at a time like rendering. */
+    suspend fun ratios(): List<Float> = lock.withLock {
+        withContext(Dispatchers.IO) { (0 until pages).map { i -> runCatching { renderer.openPage(i).use { it.width.toFloat() / it.height } }.getOrDefault(0.7f) } }
+    }
     suspend fun render(i: Int, width: Int): Bitmap = lock.withLock {
         withContext(Dispatchers.IO) {
             renderer.openPage(i).use { p ->
@@ -118,10 +121,12 @@ fun PdfView(uri: Uri) {
     doc!!
     var zoom by remember(uri) { mutableFloatStateOf(1f) }
     val list = rememberLazyListState()
-    val ratios = remember(doc) { (0 until doc.pages).map { runCatching { doc.ratio(it) }.getOrDefault(0.7f) } }
+    val ratios = produceState<List<Float>?>(null, doc) { value = doc.ratios() }.value
+        ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val pageWidth = maxWidth * zoom
-        val px = with(LocalDensity.current) { pageWidth.roundToPx() }.coerceAtMost(3000)
+        // A page 2200 px wide is about 27 MB; wider ones run out of memory with a few on screen.
+        val px = with(LocalDensity.current) { pageWidth.roundToPx() }.coerceAtMost(2200)
         Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
             LazyColumn(Modifier.width(pageWidth), state = list) {
                 items(doc.pages) { i ->

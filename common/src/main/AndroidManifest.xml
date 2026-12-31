@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions: only System Replacements (app/) installs and updates, see Updates.kt. -->
+    <!-- No permissions: the apps update through the F-Droid repository, see release.sh. -->
 </manifest>

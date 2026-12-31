@@ -157,15 +157,15 @@ private fun ViewerApp(uri: Uri?, type: String?, editable: Boolean, open: (Uri, S
 
     if (settings) {
         SettingsScreen("Viewer", CHANGELOG, onBack = { settings = false }) {
-            SettingsSection("Open file") {
+            SettingsSection("Open file", "What the file picker shows") {
                 PrefSwitch("viewer_storage", true, "Show phone storage", "Lets the file picker browse all folders, not just recent files")
             }
-            SettingsSection("Text") {
+            SettingsSection("Text", "Line wrapping, font, text size") {
                 PrefSwitch("viewer_wrap", true, "Wrap long lines")
                 PrefSwitch("viewer_mono", false, "Monospace font", "Lines up code and tables")
                 PrefChoice("viewer_text_size", "normal", "Text size", listOf("small" to "Small", "normal" to "Normal", "large" to "Large"))
             }
-            SettingsSection("Videos and music") {
+            SettingsSection("Videos and music", "Repeat and autoplay") {
                 PrefSwitch("viewer_loop", false, "Repeat videos")
                 PrefSwitch("viewer_autoplay", true, "Start playing right away")
             }
