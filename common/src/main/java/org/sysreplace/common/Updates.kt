@@ -62,7 +62,6 @@ object Updates {
         "org.sysreplace.files" to "Files",
         "org.sysreplace.camera" to "Camera",
         "org.sysreplace.keyboard" to "Keyboard",
-        "org.sysreplace.passwords" to "Manager",
         "org.sysreplace.phone" to "Phone",
         "org.sysreplace.manager" to "SystemReplacements",
     )

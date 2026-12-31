@@ -148,6 +148,8 @@ fun LanguageSettings() {
 }
 
 private const val MANAGER = "org.sysreplace.manager"
+/** Extra that asks System Replacements to look for updates when it opens. */
+const val CHECK_UPDATES = "org.sysreplace.CHECK_UPDATES"
 
 /** Version, changelog and the GitHub page. */
 @Composable
@@ -158,10 +160,12 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
     SettingsSection(tr("About", "O aplikacji")) {
         ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
         // Only System Replacements installs and updates apps; the others have no internet access.
-        if (ctx.packageName != MANAGER) ActionSetting(tr("Updates", "Aktualizacje"),
-            tr("Installed and updated by System Replacements", "Instaluje i aktualizuje System Replacements")) {
+        if (ctx.packageName != MANAGER) ActionSetting(tr("Check for updates", "Sprawdź aktualizacje"),
+            tr("Opens System Replacements, which updates this app", "Otwiera System Replacements, który aktualizuje tę aplikację")) {
             val open = ctx.packageManager.getLaunchIntentForPackage(MANAGER)
-            if (open != null) ctx.startActivity(open) else openUrl(ctx, Updates.repoUrl(MANAGER))
+            if (open != null) ctx.startActivity(open.putExtra(CHECK_UPDATES, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            else openUrl(ctx, Updates.repoUrl(MANAGER))
         }
         ActionSetting(tr("Changelog", "Lista zmian"), tr("What's new in each version", "Co nowego w każdej wersji")) { showLog = true }
     }
