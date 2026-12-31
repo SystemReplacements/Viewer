@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -209,7 +208,6 @@ private fun ViewerApp(uri: Uri?, type: String?, editable: Boolean, open: (Uri, S
                 navigationIcon = { IconButton(onClick = { (ctx as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     textChrome?.invoke()
-                    IconButton(onClick = { share(ctx, uri, fi.type) }) { Icon(Icons.Default.Share, "Share") }
                     IconButton(onClick = { openWith(ctx, uri, fi.type) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, "Open with another app") }
                     IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "File info") }
                 },
@@ -239,11 +237,6 @@ private fun canWrite(ctx: Context, uri: Uri): Boolean = runCatching {
         c.moveToFirst() && (c.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
     } ?: false
 }.getOrDefault(false)
-
-private fun share(ctx: Context, uri: Uri, type: String?) {
-    val i = Intent(Intent.ACTION_SEND).setType(type ?: "*/*").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    ctx.startActivity(Intent.createChooser(i, null))
-}
 
 private fun openWith(ctx: Context, uri: Uri, type: String?) {
     val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
