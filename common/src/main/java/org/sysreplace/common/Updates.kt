@@ -151,16 +151,31 @@ object Updates {
                     setAppPackageName(app.pkg)
                     if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
+                abandonSessions(ctx, app.pkg)
                 val id = pi.createSession(params)
-                pi.openSession(id).use { s ->
-                    s.openWrite("base.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
-                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                    val cb = PendingIntent.getBroadcast(ctx, id, Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName), flags)
-                    s.commit(cb.intentSender)
-                }
+                try {
+                    pi.openSession(id).use { s ->
+                        s.openWrite("base.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
+                        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                        val cb = PendingIntent.getBroadcast(ctx, id, Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName), flags)
+                        s.commit(cb.intentSender)
+                    }
+                } catch (e: Throwable) { runCatching { pi.abandonSession(id) }; throw e }
                 null
             }.getOrElse { it.message ?: it.toString() }
         }
+    }
+
+    /**
+     * Closes this app's leftover install sessions: ones cancelled at Android's confirmation or that
+     * failed stay open, and Android refuses new ones after too many ("too many active sessions").
+     * With [pkg], only that app's; otherwise all of them.
+     */
+    fun abandonSessions(ctx: Context, pkg: String? = null) {
+        val pi = ctx.packageManager.packageInstaller
+        runCatching { pi.mySessions }.getOrDefault(emptyList())
+            .filter { pkg == null || it.appPackageName == pkg || it.appPackageName == null }
+            .forEach { runCatching { pi.abandonSession(it.sessionId) } }
     }
 
     fun sha256(f: File): String {
@@ -181,6 +196,8 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> Updates.busy = null
             else -> {
                 Updates.busy = null
+                val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+                if (id >= 0) runCatching { ctx.packageManager.packageInstaller.abandonSession(id) }
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_FAILURE_ABORTED)
                     Toast.makeText(ctx, "Install failed: ${msg ?: "unknown error"}", Toast.LENGTH_LONG).show()
