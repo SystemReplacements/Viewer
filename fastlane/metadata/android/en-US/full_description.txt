@@ -7,5 +7,5 @@
 <li>Text and code: read, edit and save; new text files</li>
 <li>Share a file or open it with another app</li>
 </ul>
-<p>Part of <a href="https://github.com/systemreplacements/SystemReplacements">System Replacements</a>: simple, open source replacements for the system apps on Xiaomi phones (made on a Redmi Note 13 4G), useful on any Android 8+ phone.</p>
+<p>Part of <a href="https://github.com/systemreplacements/SystemReplacements">System Replacements</a>: simple, open source replacements for the system apps, made for the Redmi Note 13 4G (HyperOS), Realme 8 and Lenovo Tab P11, and useful on any Android 8+ phone.</p>
 <p>No ads, no tracking, no account.</p>
