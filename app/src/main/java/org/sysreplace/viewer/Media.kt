@@ -1,17 +1,25 @@
 package org.sysreplace.viewer
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.MediaController
@@ -48,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -135,33 +144,72 @@ fun ImageView(uri: Uri) {
     }
 }
 
+/**
+ * Plays nicely with other sound: asks Android for the audio before playing (other players pause), and calls
+ * [pause] when another app or a call takes it, or when headphones are pulled out. [release] when done.
+ */
+private class SoundFocus(ctx: Context, private val pause: () -> Unit) {
+    private val app = ctx.applicationContext
+    private val am = app.getSystemService(AudioManager::class.java)
+    private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+        .setOnAudioFocusChangeListener({ change ->
+            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause()
+        }, Handler(Looper.getMainLooper()))
+        .build()
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { if (i.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) pause() }
+    }
+
+    init {
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(noisy, filter, Context.RECEIVER_NOT_EXPORTED) else app.registerReceiver(noisy, filter)
+    }
+
+    /** True when playing may start. */
+    fun request() = am.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+
+    fun release() {
+        am.abandonAudioFocusRequest(request)
+        runCatching { app.unregisterReceiver(noisy) }
+    }
+}
+
 /** A video, with Android's own play/pause/seek controls (tap the video to show them). */
 @Composable
 fun VideoPlayer(uri: Uri) {
     val ctx = LocalContext.current
-    var view by remember { mutableStateOf<VideoView?>(null) }
-    DisposableEffect(uri) { onDispose { view?.stopPlayback() } }
-    AndroidView(
-        factory = { c ->
-            FrameLayout(c).apply {
-                val v = VideoView(c)
-                addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-                val controls = MediaController(c)
-                controls.setAnchorView(v)
-                v.setMediaController(controls)
-                v.keepScreenOn = true
-                v.setOnPreparedListener { mp ->
-                    mp.isLooping = SRSettings.bool("viewer_loop", false)
-                    if (SRSettings.bool("viewer_autoplay", true)) v.start()
-                    controls.show(2500)
+    var view by remember(uri) { mutableStateOf<VideoView?>(null) }
+    val focus = remember(uri) { SoundFocus(ctx) { view?.pause() } }
+    DisposableEffect(uri) { onDispose { focus.release(); view?.stopPlayback() } }
+    // Keyed by the file, so opening another video builds a new player instead of keeping the old one.
+    key(uri) {
+        AndroidView(
+            factory = { c ->
+                FrameLayout(c).apply {
+                    // Starts (from the controls or autoplay) only after asking for the audio; the view itself doesn't ask.
+                    val v = object : VideoView(c) {
+                        override fun start() { if (focus.request()) super.start() }
+                    }
+                    v.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+                    addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+                    val controls = MediaController(c)
+                    controls.setAnchorView(v)
+                    v.setMediaController(controls)
+                    v.keepScreenOn = true
+                    v.setOnPreparedListener { mp ->
+                        mp.isLooping = SRSettings.bool("viewer_loop", false)
+                        if (SRSettings.bool("viewer_autoplay", true)) v.start()
+                        controls.show(2500)
+                    }
+                    v.setOnErrorListener { _, _, _ -> toast(ctx, "Can't play this video"); true }
+                    v.setVideoURI(uri)
+                    view = v
                 }
-                v.setOnErrorListener { _, _, _ -> toast(ctx, "Can't play this video"); true }
-                v.setVideoURI(uri)
-                view = v
-            }
-        },
-        modifier = Modifier.fillMaxSize(),
-    )
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 /** Music or any other sound: cover, title, play/pause, seek, 10 s back and forward. */
@@ -174,14 +222,15 @@ fun AudioPlayer(uri: Uri, fileName: String) {
     var playing by remember(uri) { mutableStateOf(false) }
     var pos by remember(uri) { mutableIntStateOf(0) }
     var dur by remember(uri) { mutableIntStateOf(0) }
-    DisposableEffect(uri) { onDispose { player.release() } }
+    val focus = remember(uri) { SoundFocus(ctx) { if (playing) runCatching { player.pause() }; playing = false } }
+    DisposableEffect(uri) { onDispose { focus.release(); player.release() } }
     LaunchedEffect(uri) {
         val ok = withContext(Dispatchers.IO) { runCatching { player.setDataSource(ctx, uri); player.prepare() }.isSuccess }
         if (!ok) { failed = true; return@LaunchedEffect }
         dur = player.duration
         player.setOnCompletionListener { playing = false; pos = dur }
         ready = true
-        if (SRSettings.bool("viewer_autoplay", true)) { player.start(); playing = true }
+        if (SRSettings.bool("viewer_autoplay", true) && focus.request()) { player.start(); playing = true }
     }
     LaunchedEffect(playing) { while (playing) { pos = player.currentPosition; delay(250) } }
     val meta by produceState<Triple<String?, String?, ImageBitmap?>?>(null, uri) {
@@ -190,7 +239,7 @@ fun AudioPlayer(uri: Uri, fileName: String) {
                 val r = MediaMetadataRetriever()
                 try {
                     r.setDataSource(ctx, uri)
-                    val art = r.embeddedPicture?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                    val art = r.embeddedPicture?.let { art(it, (ART_DP * 2 * ctx.resources.displayMetrics.density).toInt()) }
                     Triple(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
                         listOfNotNull(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST), r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM))
                             .joinToString(" · ").ifBlank { null }, art)
@@ -202,7 +251,7 @@ fun AudioPlayer(uri: Uri, fileName: String) {
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         val art = meta?.third
-        Box(Modifier.size(240.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+        Box(Modifier.size(ART_DP.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center) {
             if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(Icons.Default.MusicNote, null, Modifier.size(96.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -222,13 +271,24 @@ fun AudioPlayer(uri: Uri, fileName: String) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             IconButton(onClick = { pos = (pos - 10_000).coerceAtLeast(0); player.seekTo(pos) }, enabled = ready) { Icon(Icons.Default.Replay10, "Back 10 seconds") }
             FilledIconButton(onClick = {
-                if (playing) { player.pause(); playing = false } else { if (pos >= dur) player.seekTo(0); player.start(); playing = true }
+                if (playing) { player.pause(); playing = false } else if (focus.request()) { if (pos >= dur) player.seekTo(0); player.start(); playing = true }
             }, enabled = ready, modifier = Modifier.size(72.dp)) {
                 Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (playing) "Pause" else "Play", Modifier.size(40.dp))
             }
             IconButton(onClick = { pos = (pos + 10_000).coerceAtMost(dur); player.seekTo(pos) }, enabled = ready) { Icon(Icons.Default.Forward10, "Forward 10 seconds") }
         }
     }
+}
+
+private const val ART_DP = 240
+
+/** Cover art decoded no bigger than needed (about [side] pixels a side), not at the full size it was stored at. */
+private fun art(bytes: ByteArray, side: Int): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= side) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }
 
 fun clock(ms: Int): String {

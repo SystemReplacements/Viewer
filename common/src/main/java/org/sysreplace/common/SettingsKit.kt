@@ -164,12 +164,17 @@ fun AppearanceSettings() {
 @Composable
 fun LanguageSettings() {
     val ctx = LocalContext.current
+    val nav = LocalSectionNav.current
     SettingsSection(tr("Language", "Język"), tr("App language", "Język aplikacji")) {
         ChoiceSetting(tr("App language", "Język aplikacji"),
             SRSettings.LANGUAGES.map { (k, v) -> k to if (k == "system") tr("System default", "Jak w systemie") else v },
             SRSettings.language) {
             if (it != SRSettings.language) {
                 SRSettings.set("language", it)
+                // The open page is remembered by its title: switch it to the new language's title, or the
+                // recreated screen finds no page by the old name and shows a blank one.
+                val lang = if (it == "system") android.content.res.Resources.getSystem().configuration.locales[0].language else it
+                nav?.onOpen(if (lang == "pl") "Język" else "Language")
                 (ctx as? Activity)?.recreate()
             }
         }
@@ -270,7 +275,7 @@ fun SettingsScreen(appName: String, changelog: List<Release>, onBack: () -> Unit
                 // Only apps with permissions that need the user's OK (asked for, or special access) have this
                 // section; install-time permissions like vibrate need nothing from the user. Read again
                 // each time the list shows, since they may have been changed in Android's settings.
-                val rows = remember(open) { permissionRows(ctx) }
+                val rows = remember(open) { if (open == null) permissionRows(ctx) else emptyList() }
                 if (open == null && rows.any { it.runtime || it.settings != null }) {
                     val missing = rows.count { (it.runtime || it.settings != null) && !it.granted }
                     SectionRow(permissionsTitle,

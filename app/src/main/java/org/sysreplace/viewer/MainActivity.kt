@@ -89,6 +89,12 @@ class MainActivity : SRActivity() {
 
     private fun take(i: Intent?) {
         if (i?.action == Intent.ACTION_VIEW || i?.action == Intent.ACTION_EDIT) {
+            // Only content:// links, also for intents aimed straight at Viewer (they skip the manifest's filter):
+            // a file:// path could make it show its own private files.
+            if (i.data?.scheme != android.content.ContentResolver.SCHEME_CONTENT) {
+                if (i.data != null) toast(this, "Viewer can't open this link")
+                return
+            }
             opened = i.data
             openedType = i.type
             editable = i.action == Intent.ACTION_EDIT || (i.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0

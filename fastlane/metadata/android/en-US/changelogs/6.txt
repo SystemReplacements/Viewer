@@ -1,0 +1,9 @@
+1.0.3 · 31 Dec 2026
+• A text file that can't be read shows an error instead of an empty page, so it can't be overwritten by mistake
+• Text that isn't UTF-8 is shown read-only with a note; files over 200 KB are shown but not edited
+• Big text files open and scroll much faster
+• PDFs open faster and use less memory; very large PDFs that need copying show a message instead of filling up storage
+• Music and videos pause when another app plays sound, a call comes in or headphones are unplugged
+• Opening another video replaces the one playing; album covers use less memory
+• Viewer only opens files shared by apps (content links), not raw file paths or web links
+• Changing the app language no longer leaves a blank settings page
