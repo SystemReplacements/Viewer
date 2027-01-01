@@ -51,12 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 
-/**
- * Donation page, shown in every app's Settings. Placeholder: set it (e.g. a Liberapay page) once you
- * have one, and add the same link to each repo's FUNDING.yml, which F-Droid uses to verify it.
- */
-val DONATE_URL: String? = null
-
 /** One version in an app's changelog, newest first. */
 data class Release(val version: String, val date: String, val changes: List<String>)
 
@@ -182,19 +176,17 @@ fun LanguageSettings() {
 }
 
 
-/** Version, changelog and the GitHub page. */
+/** One "Help and info" page: version, changelog, feedback, privacy, terms and the source code. */
 @Composable
 fun AboutSettings(appName: String, changelog: List<Release>) {
     val ctx = LocalContext.current
     var showLog by remember { mutableStateOf(false) }
     val releases = remember(changelog) { changelog.ifEmpty { releasesFromAssets(ctx) } }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
-    SettingsSection(tr("About", "O aplikacji"), tr("Version and changelog", "Wersja i lista zmian")) {
+    val repo = Updates.repoUrl(ctx.packageName)
+    SettingsSection(tr("Help and info", "Pomoc i informacje"), tr("Version $version, changelog, feedback, privacy", "Wersja $version, lista zmian, opinie, prywatność")) {
         ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
         ActionSetting(tr("Changelog", "Lista zmian"), tr("What's new in each version", "Co nowego w każdej wersji")) { showLog = true }
-    }
-    val repo = Updates.repoUrl(ctx.packageName)
-    SettingsSection(tr("Help & info", "Pomoc i informacje"), tr("Feedback, privacy, source code", "Opinie, prywatność, kod źródłowy")) {
         ActionSetting(tr("Send feedback", "Wyślij opinię"), tr("Report a problem or suggest something on GitHub", "Zgłoś problem lub pomysł na GitHubie")) {
             openUrl(ctx, "$repo/issues/new")
         }
@@ -202,10 +194,6 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
             openUrl(ctx, "$repo/blob/main/PRIVACY.md")
         }
         ActionSetting(tr("Terms of use", "Warunki użytkowania"), "GPL-3.0") { openUrl(ctx, "$repo/blob/main/TERMS.md") }
-        val donate = DONATE_URL
-        ActionSetting(tr("Donate", "Wesprzyj"), donate ?: tr("Not set up yet", "Jeszcze nie skonfigurowane"), enabled = donate != null) {
-            if (donate != null) openUrl(ctx, donate)
-        }
         ActionSetting(tr("Source code", "Kod źródłowy"), repo.removePrefix("https://")) { openUrl(ctx, repo) }
     }
     if (showLog) AlertDialog(

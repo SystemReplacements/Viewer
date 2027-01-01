@@ -11,8 +11,8 @@ android {
         applicationId = "org.sysreplace.viewer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.3"
+        versionCode = 7
+        versionName = "1.0.4"
         // Only our languages: drops the 80+ translations that the libraries bring along.
         resourceConfigurations += listOf("en", "pl")
     }
