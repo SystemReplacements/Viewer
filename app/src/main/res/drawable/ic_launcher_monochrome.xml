@@ -5,5 +5,4 @@
     <path android:fillColor="#FFFFFF" android:pathData="M26,54 C34,40 44,34 54,34 C64,34 74,40 82,54 C74,68 64,74 54,74 C44,74 34,68 26,54 Z" />
     <path android:fillColor="@color/sr_seed" android:pathData="M54,41 a13,13 0,1 0,0.01 0z" />
     <path android:fillColor="#FFFFFF" android:pathData="M54,48 a6,6 0,1 0,0.01 0z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M59.5,44 a3,3 0,1 0,0.01 0z" />
 </vector>

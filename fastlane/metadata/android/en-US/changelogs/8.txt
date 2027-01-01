@@ -1,0 +1,2 @@
+1.0.5 · 2 Jan 2027
+New icon: the small highlight in the eye is gone.
