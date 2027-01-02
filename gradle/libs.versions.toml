@@ -10,6 +10,8 @@ shizuku = "13.1.5"
 coil = "2.7.0"
 work = "2.10.0"
 camerax = "1.4.1"
+# Google Play for Store (Aurora OSS, GPL-3.0). 3.5.9+ are built with Kotlin 2.3, which our Kotlin 2.1 can't read.
+gplayapi = "3.5.8"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -32,6 +34,7 @@ camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "ca
 camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camerax-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+gplayapi = { module = "com.auroraoss:gplayapi", version.ref = "gplayapi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

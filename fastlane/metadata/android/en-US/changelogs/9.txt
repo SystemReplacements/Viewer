@@ -1,0 +1,2 @@
+1.0.6 · 2 Jan 2027
+English only: the Polish texts and the App language setting are gone.

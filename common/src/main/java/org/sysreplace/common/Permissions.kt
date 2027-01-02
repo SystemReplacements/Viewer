@@ -120,8 +120,8 @@ fun PermissionsPage() {
     }
     val (needAction, automatic) = rows.partition { it.runtime || it.settings != null }
 
-    SettingsSection(tr("Can ask for", "Może prosić o")) {
-        if (needAction.isEmpty()) Text(tr("Nothing to allow.", "Nic do zezwolenia."), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    SettingsSection("Can ask for") {
+        if (needAction.isEmpty()) Text("Nothing to allow.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         needAction.forEach { r ->
             PermissionRow(r) {
@@ -134,11 +134,11 @@ fun PermissionsPage() {
             }
         }
     }
-    if (automatic.isNotEmpty()) SettingsSection(tr("Allowed automatically", "Dozwolone automatycznie")) {
+    if (automatic.isNotEmpty()) SettingsSection("Allowed automatically") {
         automatic.forEach { r -> PermissionRow(r, null) }
     }
-    SettingsSection(tr("More", "Więcej")) {
-        ActionSetting(tr("App info", "Informacje o aplikacji"), tr("Android's page for this app", "Strona aplikacji w Androidzie")) { openAppInfo(ctx) }
+    SettingsSection("More") {
+        ActionSetting("App info", "Android's page for this app") { openAppInfo(ctx) }
     }
 }
 
@@ -150,8 +150,8 @@ private fun PermissionRow(r: PermRow, onClick: (() -> Unit)?) {
             Text(r.label, style = MaterialTheme.typography.bodyLarge)
             r.why?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        if (onClick == null) Text(tr("Allowed", "Dozwolone"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else if (r.granted) Text(tr("Allowed", "Dozwolone"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        else TextButton(onClick = onClick) { Text(tr("Allow", "Zezwól")) }
+        if (onClick == null) Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (r.granted) Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        else TextButton(onClick = onClick) { Text("Allow") }
     }
 }

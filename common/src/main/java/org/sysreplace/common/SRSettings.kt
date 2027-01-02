@@ -8,13 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Settings shared by every System Replacements app (theme, colors, language) plus each app's own
+ * Settings shared by every System Replacements app (theme, colors) plus each app's own
  * ones. Values live in SharedPreferences and in Compose state, so screens update as soon as one changes.
  */
 object SRSettings {
@@ -43,24 +42,21 @@ object SRSettings {
 
     /** "system", "light" or "dark". */
     val theme get() = string("theme", "system")
-    /** "system" or a language tag such as "en" or "pl". */
-    val language get() = string("language", "system")
-
-    val LANGUAGES = listOf("system" to "System default", "en" to "English", "pl" to "Polski")
-
-    /** [base] with the chosen language applied (or unchanged when following the system). */
+    /**
+     * [base] in English, the apps' only language: dates and day names come out in English too, while the phone's
+     * region still decides things like the date order.
+     */
     fun localized(base: Context): Context {
         init(base)
-        val tag = language
-        if (tag == "system") return base
-        val locale = Locale.forLanguageTag(tag)
+        val region = base.resources.configuration.locales[0].country
+        val locale = Locale.Builder().setLanguage("en").setRegion(region.takeIf { it.length == 2 } ?: "").build()
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
         return base.createConfigurationContext(config)
     }
 }
 
-/** Base activity for the apps: applies the chosen language and draws behind the system bars. */
+/** Base activity for the apps: English, drawn behind the system bars. */
 open class SRActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(SRSettings.localized(newBase))
@@ -71,8 +67,3 @@ open class SRActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
     }
 }
-
-/** Picks the text for the current language. Only the shared settings screen is translated so far. */
-@Composable
-fun tr(en: String, pl: String): String =
-    if (LocalConfiguration.current.locales[0].language == "pl") pl else en

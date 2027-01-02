@@ -64,6 +64,13 @@ private val LocalSectionNav = compositionLocalOf<SectionNav?> { null }
  * A group of settings. On the main Settings page it shows as one row (its name and an arrow); tapping it
  * opens a page with just this group's settings.
  */
+/** Shows [content] only on the first settings page (not inside a section's page). */
+@Composable
+fun OnMainSettingsPage(content: @Composable () -> Unit) {
+    val nav = LocalSectionNav.current
+    if (nav == null || nav.open == null) content()
+}
+
 @Composable
 fun SettingsSection(title: String, summary: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val nav = LocalSectionNav.current
@@ -130,7 +137,7 @@ fun ChoiceSetting(title: String, options: List<Pair<String, String>>, value: Str
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel", "Anuluj")) } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
     )
 }
 
@@ -148,33 +155,12 @@ fun PrefChoice(key: String, default: String, title: String, options: List<Pair<S
 
 @Composable
 fun AppearanceSettings() {
-    SettingsSection(tr("Appearance", "Wygląd"), tr("Theme", "Motyw")) {
-        ChoiceSetting(tr("Theme", "Motyw"),
-            listOf("system" to tr("System default", "Jak w systemie"), "light" to tr("Light", "Jasny"), "dark" to tr("Dark", "Ciemny")),
+    SettingsSection("Appearance", "Theme") {
+        ChoiceSetting("Theme",
+            listOf("system" to "System default", "light" to "Light", "dark" to "Dark"),
             SRSettings.theme) { SRSettings.set("theme", it) }
     }
 }
-
-@Composable
-fun LanguageSettings() {
-    val ctx = LocalContext.current
-    val nav = LocalSectionNav.current
-    SettingsSection(tr("Language", "Język"), tr("App language", "Język aplikacji")) {
-        ChoiceSetting(tr("App language", "Język aplikacji"),
-            SRSettings.LANGUAGES.map { (k, v) -> k to if (k == "system") tr("System default", "Jak w systemie") else v },
-            SRSettings.language) {
-            if (it != SRSettings.language) {
-                SRSettings.set("language", it)
-                // The open page is remembered by its title: switch it to the new language's title, or the
-                // recreated screen finds no page by the old name and shows a blank one.
-                val lang = if (it == "system") android.content.res.Resources.getSystem().configuration.locales[0].language else it
-                nav?.onOpen(if (lang == "pl") "Język" else "Language")
-                (ctx as? Activity)?.recreate()
-            }
-        }
-    }
-}
-
 
 /** One "Help and info" page: version, changelog, feedback, privacy, terms and the source code. */
 @Composable
@@ -184,25 +170,24 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
     val releases = remember(changelog) { changelog.ifEmpty { releasesFromAssets(ctx) } }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
     val repo = Updates.repoUrl(ctx.packageName)
-    SettingsSection(tr("Help and info", "Pomoc i informacje"), tr("Version $version, changelog, feedback, privacy", "Wersja $version, lista zmian, opinie, prywatność")) {
-        ActionSetting(appName, tr("Version $version", "Wersja $version")) { showLog = true }
-        ActionSetting(tr("Changelog", "Lista zmian"), tr("What's new in each version", "Co nowego w każdej wersji")) { showLog = true }
-        ActionSetting(tr("Send feedback", "Wyślij opinię"), tr("Report a problem or suggest something on GitHub", "Zgłoś problem lub pomysł na GitHubie")) {
+    SettingsSection("Help and info", "Version $version, changelog, feedback, privacy") {
+        ActionSetting(appName, "Version $version") { showLog = true }
+        ActionSetting("Changelog", "What's new in each version") { showLog = true }
+        ActionSetting("Send feedback", "Report a problem or suggest something on GitHub") {
             openUrl(ctx, "$repo/issues/new")
         }
-        ActionSetting(tr("Privacy policy", "Polityka prywatności"), tr("This app collects no personal data", "Aplikacja nie zbiera danych osobowych")) {
+        ActionSetting("Privacy policy", "This app collects no personal data") {
             openUrl(ctx, "$repo/blob/main/PRIVACY.md")
         }
-        ActionSetting(tr("Terms of use", "Warunki użytkowania"), "GPL-3.0") { openUrl(ctx, "$repo/blob/main/TERMS.md") }
-        ActionSetting(tr("Source code", "Kod źródłowy"), repo.removePrefix("https://")) { openUrl(ctx, repo) }
+        ActionSetting("Terms of use", "GPL-3.0") { openUrl(ctx, "$repo/blob/main/TERMS.md") }
+        ActionSetting("Source code", repo.removePrefix("https://")) { openUrl(ctx, repo) }
     }
     if (showLog) AlertDialog(
         onDismissRequest = { showLog = false },
-        title = { Text(tr("Changelog", "Lista zmian")) },
+        title = { Text("Changelog") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (releases.isEmpty()) Text(tr("Nothing yet: the changelog starts with the first release.",
-                    "Na razie pusto: lista zmian zacznie się od pierwszego wydania."))
+                if (releases.isEmpty()) Text("Nothing yet: the changelog starts with the first release.")
                 releases.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text("${r.version} · ${r.date}", fontWeight = FontWeight.Bold)
@@ -211,7 +196,7 @@ fun AboutSettings(appName: String, changelog: List<Release>) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { showLog = false }) { Text(tr("Close", "Zamknij")) } },
+        confirmButton = { TextButton(onClick = { showLog = false }) { Text("Close") } },
     )
 }
 
@@ -237,23 +222,25 @@ fun openUrl(ctx: Context, url: String) {
 
 /**
  * The standard settings screen: a list of sections (the app's own first, then permissions, appearance,
- * language and about), each opening its own page, and "Remove data" at the end. [dataSummary] says what
+ * and about), each opening its own page, and "Remove data" at the end. [dataSummary] says what
  * removing the data deletes, for apps that keep the user's own things (like notes).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(appName: String, changelog: List<Release>, onBack: () -> Unit, dataSummary: String? = null,
+                   /** False for apps where settings is a tab: no arrow on its first page (inner pages keep theirs). */
+                   showBack: Boolean = true,
                    appSettings: @Composable ColumnScope.() -> Unit = {}) {
     val ctx = LocalContext.current
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var removeData by remember { mutableStateOf(false) }
-    val permissionsTitle = tr("Permissions", "Uprawnienia")
+    val permissionsTitle = "Permissions"
     val back = { if (open != null) open = null else onBack() }
     BackHandler(onBack = back)
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(open ?: tr("Settings", "Ustawienia")) },
-            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back", "Wstecz")) } },
+            title = { Text(open ?: "Settings") },
+            navigationIcon = { if (showBack || open != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -267,17 +254,16 @@ fun SettingsScreen(appName: String, changelog: List<Release>, onBack: () -> Unit
                 if (open == null && rows.any { it.runtime || it.settings != null }) {
                     val missing = rows.count { (it.runtime || it.settings != null) && !it.granted }
                     SectionRow(permissionsTitle,
-                        if (missing == 0) tr("Everything this app needs is allowed", "Wszystko, czego potrzebuje aplikacja, jest dozwolone")
-                        else tr("$missing not allowed yet", "$missing jeszcze niedozwolone")) { open = permissionsTitle }
+                        if (missing == 0) "Everything this app needs is allowed"
+                        else "$missing not allowed yet") { open = permissionsTitle }
                 }
                 AppearanceSettings()
-                LanguageSettings()
                 AboutSettings(appName, changelog)
                 if (open == null) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Column(Modifier.fillMaxWidth().clickable { removeData = true }.padding(horizontal = 16.dp, vertical = 16.dp)) {
-                        Text(tr("Remove data", "Usuń dane"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-                        Text(dataSummary ?: tr("Deletes this app's settings and everything it keeps", "Usuwa ustawienia aplikacji i wszystko, co przechowuje"),
+                        Text("Remove data", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                        Text(dataSummary ?: "Deletes this app's settings and everything it keeps",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -286,14 +272,14 @@ fun SettingsScreen(appName: String, changelog: List<Release>, onBack: () -> Unit
     }
     if (removeData) AlertDialog(
         onDismissRequest = { removeData = false },
-        title = { Text(tr("Remove all data?", "Usunąć wszystkie dane?")) },
-        text = { Text((dataSummary?.trimEnd('.')?.plus(".") ?: tr("This app's settings and everything it keeps will be deleted.", "Ustawienia aplikacji i wszystko, co przechowuje, zostaną usunięte.")) +
-            tr(" This can't be undone, and the app closes.", " Tego nie można cofnąć, a aplikacja się zamknie.")) },
+        title = { Text("Remove all data?") },
+        text = { Text((dataSummary?.trimEnd('.')?.plus(".") ?: "This app's settings and everything it keeps will be deleted.") +
+            " This can't be undone, and the app closes.") },
         confirmButton = {
             TextButton(onClick = { removeData = false; ctx.getSystemService(ActivityManager::class.java).clearApplicationUserData() }) {
-                Text(tr("Remove", "Usuń"), color = MaterialTheme.colorScheme.error)
+                Text("Remove", color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = { removeData = false }) { Text(tr("Cancel", "Anuluj")) } },
+        dismissButton = { TextButton(onClick = { removeData = false }) { Text("Cancel") } },
     )
 }
